@@ -1,0 +1,4 @@
+-r requirements.txt
+fastf1>=3.4   # only needed to refit the model or rebuild data/laps_2023.csv.gz
+pytest>=8
+kaleido>=1.0  # only for scripts/export_figures.py

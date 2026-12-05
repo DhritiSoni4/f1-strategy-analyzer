@@ -141,3 +141,29 @@ def first_stops(laps: pd.DataFrame) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows)
+
+
+BUNDLE = Path(__file__).resolve().parent.parent / "data" / "laps_2023.csv.gz"
+
+
+def export_bundle(path: str | Path = BUNDLE) -> Path:
+    """Write the lap table for ``RACES`` to a small compressed CSV so the app runs without FastF1."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    load_races(RACES).to_csv(path, index=False, compression="gzip")
+    return path
+
+
+def load_laps(prefer_bundle: bool = True) -> pd.DataFrame:
+    """Lap table from the bundled CSV when present (fast, no network), else straight from FastF1."""
+    if prefer_bundle and BUNDLE.exists():
+        df = pd.read_csv(BUNDLE)
+        for col in ("PitIn", "PitOut", "IsAccurate", "Deleted", "Clean"):
+            df[col] = df[col].astype(bool)
+        df["TrackStatus"] = df["TrackStatus"].astype(str)
+        return df
+    return load_races(RACES)
+
+
+if __name__ == "__main__":
+    print("wrote", export_bundle())

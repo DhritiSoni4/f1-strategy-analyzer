@@ -31,9 +31,12 @@ class MCConfig:
 
 
 def simulate_pit_window(model: DegradationModel, s: Situation, next_compound: str, cfg: MCConfig = MCConfig()) -> pd.DataFrame:
-    """Distribution of time lost for every pit lap. Columns: PitLap, Mean, P10, P90, WinRate.
+    """Distribution of time lost for every pit lap.
 
-    ``WinRate`` is the fraction of simulated races in which that pit lap was the best of all candidates.
+    Columns: ``PitLap``; ``Mean``/``P10``/``P90`` of total time lost; ``WinRate`` (fraction of simulated
+    races in which that lap was the best of all candidates); and ``RegretMean``/``RegretP10``/``RegretP90``,
+    the seconds lost versus the best lap *of the same simulated race*. Regret is what matters for choosing
+    a lap: a wear multiplier shifts every lap equally and cancels out of it.
     """
     rng = np.random.default_rng(cfg.seed)
     lo = s.current_lap + 1
@@ -61,6 +64,7 @@ def simulate_pit_window(model: DegradationModel, s: Situation, next_compound: st
     pit_cost = np.where(has_sc[:, None] & in_window, s.pit_loss * cfg.sc_pit_factor, s.pit_loss)
     total = offset_part[None, :] + mult[:, None] * wear_part[None, :] + pit_cost
 
+    regret = total - total.min(axis=1, keepdims=True)
     winners = np.bincount(total.argmin(axis=1), minlength=n) / cfg.n_sims
     return pd.DataFrame(
         {
@@ -69,6 +73,9 @@ def simulate_pit_window(model: DegradationModel, s: Situation, next_compound: st
             "P10": np.percentile(total, 10, axis=0),
             "P90": np.percentile(total, 90, axis=0),
             "WinRate": winners,
+            "RegretMean": regret.mean(axis=0),
+            "RegretP10": np.percentile(regret, 10, axis=0),
+            "RegretP90": np.percentile(regret, 90, axis=0),
         }
     )
 

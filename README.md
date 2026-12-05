@@ -8,6 +8,29 @@ served in a Streamlit app.
 The point of the project is less the app than the evaluation: every claim below is measured on a race the
 model never saw during fitting, and the limits are stated next to the results.
 
+## Demo
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The lap data is bundled (`data/laps_2023.csv.gz`, 53 KB), so the app runs offline with no FastF1 download.
+To host it for free, push the repo and create an app on [Streamlit Community Cloud](https://share.streamlit.io) with
+`app.py` as the entry point.
+
+**Try this (about 2 minutes):**
+1. **Strategy Lab**, Bahrain, VER, lap 0: the optimizer recommends lap 22, the team pitted on lap 14. The chart shows why that
+   is not a big loss: the pit window is flat, with an expected regret of only a few seconds across laps ~17-27.
+2. Drag the lap slider to 25 and switch calibration on: the model rescales to this race's wear using only laps already run.
+3. **Race overview**: every driver's tire strategy and clean lap times.
+4. **Undercut / overcut**: how much an early stop gains as the rival's tires age.
+5. **Model & backtest**: fitted curves and the leave-one-race-out results, including where the model does not beat the baselines.
+
+![Pit window](docs/img/pit_window.png)
+![Model vs reality](docs/img/model_vs_reality.png)
+![Backtest](docs/img/backtest.png)
+
 ## What it does
 
 | Component | What it answers | Code |
@@ -41,8 +64,10 @@ with age, SOFT is faster than MEDIUM is faster than HARD when new). The fit give
 The optimizer minimizes tire pace + wear + pit loss, where pit loss is **estimated from the data** per race
 (median of in-lap + out-lap minus two local clean laps, over green-flag stops: 20-25 s in the six races).
 
-**Monte-Carlo.** 5,000 simulated races per window: log-normal wear multiplier and a safety car with probability 0.45
-that makes stops in its window cost 45% of normal. Returns mean, P10-P90 and how often each pit lap is the best.
+**Monte-Carlo.** 4,000 simulated races per window: log-normal wear multiplier and a safety car with probability 0.45
+that makes stops in its window cost 45% of normal. The headline output is *regret*: seconds lost versus the best pit lap
+of the same simulated race (mean and P10-P90), plus how often each pit lap is the best. A wear multiplier shifts every
+lap equally, so it cancels out of regret, which is why regret, not total time, is what's plotted.
 
 ## Results (leave-one-race-out, 2023)
 
@@ -93,14 +118,17 @@ this model does not see. The Monte-Carlo module exists to make that flatness vis
 ## Run it
 
 ```bash
-pip install -r requirements.txt
-streamlit run app.py              # interactive app
-python -m f1strategy.fit          # refit the model -> model/degradation_2023.json
-python -m f1strategy.backtest     # reproduce the results above -> results/
-pytest                            # 31 tests, no network needed
+pip install -r requirements-dev.txt
+streamlit run app.py                    # interactive app (uses bundled data)
+python -m f1strategy.data               # rebuild data/laps_2023.csv.gz from FastF1
+python -m f1strategy.fit                # refit the model -> model/degradation_2023.json
+python -m f1strategy.backtest           # reproduce the results above -> results/
+python -m scripts.export_figures        # regenerate docs/img/*.png
+pytest                                  # 32 tests, no network needed
 ```
 
-FastF1 downloads data on first use and caches it in `cache/` (git-ignored, ~800 MB for six races).
+FastF1 downloads race data on first use and caches it in `cache/` (git-ignored, ~800 MB for six races).
+The app and tests do not need it.
 
 ## Layout
 
@@ -112,10 +140,12 @@ f1strategy/
   montecarlo.py   robustness under uncertain wear and safety cars
   undercut.py     undercut / overcut gain
   backtest.py     leave-one-race-out evaluation
-  plots.py        figures for the app
+  charts.py       interactive Plotly figures
 app.py            Streamlit app
+data/             bundled clean lap table (CSV.gz)
 model/            fitted parameters (JSON)
 results/          backtest output (JSON, CSV)
+docs/img/         README images (scripts/export_figures.py)
 tests/            pytest, synthetic data with known ground truth
 ```
 

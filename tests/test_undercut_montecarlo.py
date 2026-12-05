@@ -60,3 +60,10 @@ def test_a_certain_safety_car_can_only_help_on_average(model):
     calm = simulate_pit_window(model, SIT, "HARD", MCConfig(n_sims=3000, sc_prob=0.0, seed=1))
     chaos = simulate_pit_window(model, SIT, "HARD", MCConfig(n_sims=3000, sc_prob=1.0, seed=1))
     assert chaos["Mean"].min() < calm["Mean"].min()
+
+
+def test_regret_is_non_negative_and_zero_at_the_best_lap_in_each_race(model):
+    mc = simulate_pit_window(model, SIT, "HARD", MCConfig(n_sims=1000))
+    assert (mc["RegretMean"] >= 0).all()
+    assert (mc["RegretP10"] <= mc["RegretMean"] + 1e-9).all() and (mc["RegretMean"] <= mc["RegretP90"] + 1e-9).all()
+    assert robust_pit_lap(mc) == int(mc.loc[mc["RegretMean"].idxmin(), "PitLap"])
