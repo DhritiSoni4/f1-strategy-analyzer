@@ -1,0 +1,29 @@
+{
+  "fuel_per_lap": -0.05677,
+  "compounds": {
+    "SOFT": {
+      "offset": -0.23119,
+      "a": 0.06595,
+      "b": 0.0
+    },
+    "MEDIUM": {
+      "offset": 0.0,
+      "a": 0.03491,
+      "b": 0.0
+    },
+    "HARD": {
+      "offset": 0.0,
+      "a": 0.03622,
+      "b": 0.0
+    }
+  },
+  "trained_on": [
+    "2023 Abu Dhabi",
+    "2023 Australia",
+    "2023 Bahrain",
+    "2023 Monaco",
+    "2023 Monza",
+    "2023 Silverstone"
+  ],
+  "n_laps": 5271
+}
