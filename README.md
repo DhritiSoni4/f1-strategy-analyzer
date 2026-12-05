@@ -1,5 +1,7 @@
 # F1 Strategy Analyzer
 
+**[Live demo](https://f1-strategy-analyzer-hhtndavspvpsiub8vbakh6.streamlit.app)** · [Code](https://github.com/DhritiSoni4/f1-strategy-analyzer)
+
 Race-strategy modeling on real Formula 1 timing data ([FastF1](https://docs.fastf1.dev/), 2023 season):
 a fuel-corrected **tire-degradation model**, a **pit-window optimizer**, **Monte-Carlo** robustness analysis
 (uncertain wear, safety cars), an **undercut/overcut calculator**, and a **leave-one-race-out backtest**,
@@ -15,7 +17,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The lap data is bundled (`data/laps_2023.csv.gz`, 53 KB), so the app runs offline with no FastF1 download.
+The hosted version above runs this same app. The lap data is bundled (`data/laps_2023.csv.gz`, 53 KB), so the app runs offline with no FastF1 download.
 To host it for free, push the repo and create an app on [Streamlit Community Cloud](https://share.streamlit.io) with
 `app.py` as the entry point.
 
