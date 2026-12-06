@@ -86,7 +86,8 @@ with st.sidebar:
     wear_sigma = st.slider("Wear uncertainty", 0.0, 0.6, 0.25, 0.05, help="Spread of the wear multiplier in each simulated race.")
     sc_prob = st.slider("Safety-car chance", 0.0, 1.0, 0.45, 0.05, help="Probability of a safety car in the remaining race. Stops under it cost ~45% of a normal stop.")
     st.divider()
-    st.caption(f"Model fit on {pooled.n_laps:,} clean laps from {len(pooled.trained_on)} races (2023). Data: FastF1.")
+    years = " and ".join(sorted({r.split()[0] for r in pooled.trained_on}))
+    st.caption(f"Model fit on {pooled.n_laps:,} clean laps from {len(pooled.trained_on)} races ({years}). Data: FastF1.")
 
 st.markdown('<div class="hero"><div class="bar"></div><h1>F1 Strategy Analyzer</h1></div>', unsafe_allow_html=True)
 st.markdown(

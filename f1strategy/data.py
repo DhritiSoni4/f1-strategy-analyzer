@@ -11,14 +11,23 @@ import pandas as pd
 DRY_COMPOUNDS = ("SOFT", "MEDIUM", "HARD")
 OUTLIER_RATIO = 1.04  # laps slower than 104% of the driver's median clean lap are not representative
 
-# Races used for fitting and backtesting (2023 season, all dry-compound races).
+# Races used for fitting and backtesting: dry races sampled from the 2022, 2023 and 2024 seasons.
+# Several circuits appear in more than one year, so the backtest can also test across seasons.
 RACES: list[tuple[int, str]] = [
+    (2022, "Bahrain"),
+    (2022, "Silverstone"),
+    (2022, "Monza"),
+    (2022, "Abu Dhabi"),
     (2023, "Bahrain"),
     (2023, "Australia"),
     (2023, "Monaco"),
     (2023, "Silverstone"),
     (2023, "Monza"),
     (2023, "Abu Dhabi"),
+    (2024, "Bahrain"),
+    (2024, "Spain"),
+    (2024, "Monza"),
+    (2024, "Abu Dhabi"),
 ]
 
 DEFAULT_CACHE = Path(__file__).resolve().parent.parent / "cache"
@@ -79,11 +88,21 @@ def laps_table(session, race_label: str) -> pd.DataFrame:
 
 
 def load_races(races: list[tuple[int, str]] | None = None, cache_dir: str | Path = DEFAULT_CACHE) -> pd.DataFrame:
-    """Concatenate the lap tables of several races. ``Race`` is e.g. ``"2023 Bahrain"``."""
+    """Concatenate the lap tables of several races. ``Race`` is e.g. ``"2023 Bahrain"``.
+
+    FastF1 (3.10+) needs a Formula 1 account for recent seasons' timing data: set ``F1_USERNAME`` and
+    ``F1_PASSWORD``. A race whose timing data cannot be fetched is skipped with a warning rather than
+    silently producing an empty table, and the bundle records which races it holds.
+    """
     frames = []
     for year, name in races or RACES:
-        session = load_session(year, name, cache_dir)
-        frames.append(laps_table(session, f"{year} {name}"))
+        try:
+            session = load_session(year, name, cache_dir)
+            frames.append(laps_table(session, f"{year} {name}"))
+        except Exception as exc:  # fastf1 raises DataNotLoadedError when the source refuses us
+            print(f"skipped {year} {name}: {type(exc).__name__} (set F1_USERNAME / F1_PASSWORD for 2024)")
+    if not frames:
+        raise RuntimeError("no race could be loaded")
     return pd.concat(frames, ignore_index=True)
 
 
@@ -143,7 +162,7 @@ def first_stops(laps: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-BUNDLE = Path(__file__).resolve().parent.parent / "data" / "laps_2023.csv.gz"
+BUNDLE = Path(__file__).resolve().parent.parent / "data" / "laps.csv.gz"
 
 
 def export_bundle(path: str | Path = BUNDLE) -> Path:

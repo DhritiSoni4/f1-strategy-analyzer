@@ -10,7 +10,7 @@ from pathlib import Path
 from f1strategy.data import RACES, estimate_pit_loss, load_races
 from f1strategy.tire_model import DegradationModel
 
-MODEL_PATH = Path(__file__).resolve().parent.parent / "model" / "degradation_2023.json"
+MODEL_PATH = Path(__file__).resolve().parent.parent / "model" / "degradation.json"
 
 
 def main() -> None:
