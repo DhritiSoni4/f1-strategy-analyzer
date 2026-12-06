@@ -1,33 +1,46 @@
 {
-  "fuel_per_lap": -0.05832,
+  "fuel_per_lap": -0.04853,
   "compounds": {
     "SOFT": {
-      "offset": -0.36083,
-      "a": 0.08236,
+      "offset": -0.37283,
+      "a": 0.07134,
       "b": 0.0
     },
     "MEDIUM": {
       "offset": 0.0,
-      "a": 0.04451,
+      "a": 0.04807,
       "b": 0.0
     },
     "HARD": {
-      "offset": 0.01772,
-      "a": 0.04194,
+      "offset": 0.25548,
+      "a": 0.02448,
       "b": 0.0
     }
   },
   "trained_on": [
     "2022 Abu Dhabi",
+    "2022 Australia",
+    "2022 Austria",
+    "2022 Azerbaijan",
     "2022 Bahrain",
+    "2022 Belgium",
+    "2022 Canada",
+    "2022 France",
+    "2022 Hungary",
+    "2022 Mexico City",
+    "2022 Miami",
     "2022 Monza",
+    "2022 Netherlands",
+    "2022 Sao Paulo",
+    "2022 Saudi Arabia",
     "2022 Silverstone",
+    "2022 Spain",
+    "2022 United States",
     "2023 Abu Dhabi",
     "2023 Australia",
     "2023 Bahrain",
-    "2023 Monaco",
     "2023 Monza",
     "2023 Silverstone"
   ],
-  "n_laps": 8532
+  "n_laps": 19956
 }

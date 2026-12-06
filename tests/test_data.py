@@ -26,3 +26,22 @@ def test_first_stops_are_per_race_and_driver():
     assert set(stops["Race"]) == {"A", "B"}
     assert (stops["NumStops"] == 1).all()
     assert stops["GreenStop"].all()
+
+
+def test_race_labels_are_short_and_stable():
+    from f1strategy.data import label_for
+
+    assert label_for("British Grand Prix") == "Silverstone"
+    assert label_for("Italian Grand Prix") == "Monza"
+    assert label_for("Abu Dhabi Grand Prix") == "Abu Dhabi"
+
+
+def test_wet_share_flags_wet_races():
+    import pandas as pd
+
+    from f1strategy.data import MAX_WET_SHARE, wet_share
+
+    dry = pd.DataFrame({"Compound": ["SOFT", "MEDIUM", "HARD", None]})
+    wet = pd.DataFrame({"Compound": ["INTERMEDIATE"] * 3 + ["MEDIUM"]})
+    assert wet_share(dry) == 0.0 < MAX_WET_SHARE
+    assert wet_share(wet) == 0.75 > MAX_WET_SHARE

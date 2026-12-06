@@ -23,23 +23,25 @@ To host it for free, push the repo and create an app on [Streamlit Community Clo
 `app.py` as the entry point.
 
 **Try this (about 2 minutes):**
-1. **Strategy Lab**, Bahrain, VER, lap 0: the optimizer recommends lap 22, the team pitted on lap 14. The chart shows why that
+1. **Strategy Lab**, Bahrain, VER, lap 0: the optimizer recommends lap 18, the team pitted on lap 14. The chart shows why that
    is not a big loss: the pit window is flat, with an expected regret of only a few seconds across laps ~17-27.
-2. Drag the lap slider to 25 and switch calibration on: the model rescales to this race's wear using only laps already run.
+2. Pick a **Tire model**: before the race the app uses a *circuit prior* (what this track did to tires in other races). Drag the lap slider past 15 and the *blend* adds what the first laps of this race show.
 3. **Race overview**: every driver's tire strategy and clean lap times.
 4. **Undercut / overcut**: how much an early stop gains as the rival's tires age.
-5. **Model & backtest**: fitted curves and the leave-one-race-out results, including where the model does not beat the baselines.
+5. **Model & backtest**: fitted curves, the leave-one-race-out results with 95% intervals, and where the model does not beat the baselines.
 
 ![Pit window](docs/img/pit_window.png)
 ![Model vs reality](docs/img/model_vs_reality.png)
-![Backtest](docs/img/backtest.png)
+![Backtest intervals](docs/img/intervals.png)
+![Backtest per race](docs/img/backtest.png)
 
 ## What it does
 
 | Component | What it answers | Code |
 |---|---|---|
 | Tire model | How much slower does each compound get per lap of age, after removing fuel burn and driver/car pace? | [`tire_model.py`](f1strategy/tire_model.py) |
-| In-race calibration | Wear differs a lot by circuit. Rescale the model from the laps already run, as a pit wall would. | `DegradationModel.calibrate` |
+| In-race calibration | Wear differs a lot by circuit. Rescale the model from the laps already run, as a pit wall would. | `DegradationModel.scales` |
+| Circuit prior | Wear is a property of the track, so use what the same circuit did to tires in *other* races, shrunk toward the pooled model, before any lap is run. Blend it with the in-race estimate. | [`circuit.py`](f1strategy/circuit.py) |
 | Pit optimizer | For every possible pit lap, total remaining time with a stop (pit loss + old-tire stint + fresh-tire stint). Enforces the two-compound rule. | [`optimizer.py`](f1strategy/optimizer.py) |
 | Monte-Carlo | How good is each pit lap when wear is uncertain and a safety car may cut the pit loss? | [`montecarlo.py`](f1strategy/montecarlo.py) |
 | Undercut / overcut | Seconds gained by pitting `k` laps before a rival | [`undercut.py`](f1strategy/undercut.py) |
@@ -47,11 +49,9 @@ To host it for free, push the repo and create an app on [Streamlit Community Clo
 
 ## Method
 
-**Data.** Lap tables from FastF1 for ten dry races across two seasons: 2022 (Bahrain, Silverstone, Monza, Abu Dhabi) and
-2023 (Bahrain, Australia, Monaco, Silverstone, Monza, Abu Dhabi). 2024 races are listed in `RACES` too but FastF1 now
-requires a Formula 1 account for that data; see "Adding 2024" below. A lap is used for modeling only if it is a representative green-flag racing lap: accurate per FastF1,
+**Data.** Lap tables from FastF1 for **23 dry races**: 18 from 2022 and 5 from 2023 (Bahrain, Australia, Silverstone, Monza, Abu Dhabi). `python -m f1strategy.data` walks every race of the seasons it is given, drops wet ones (more than 5% of laps on intermediates or wets: 2022 Imola, Monaco, Singapore, Japan and 2023 Monaco) and records what it kept, dropped and could not fetch in [`data/manifest.json`](data/manifest.json). FastF1 now requires a Formula 1 account for races that are not already cached, which is why 2023 has 5 races instead of ~20 and 2024 has none; see "Adding more races" below. A lap is used for modeling only if it is a representative green-flag racing lap: accurate per FastF1,
 track status green, not lap 1, not a pit in/out lap, dry compound, and within 104% of the driver's median clean lap
-(this removes safety-car restarts and incidents that are still flagged green). About 8,500 clean laps remain.
+(this removes safety-car restarts and incidents that are still flagged green). About 20,000 clean laps remain.
 
 **Tire model.** Lap time is
 
@@ -62,57 +62,78 @@ lap_time = base[race, driver] + fuel * lap_number + offset[compound] + a[compoun
 fit jointly with bounded least squares (`scipy.optimize.lsq_linear`). The per-driver, per-race baseline absorbs
 car, driver and track differences; bounds encode physics (fuel burn makes the car faster, tires never get faster
 with age, SOFT is faster than MEDIUM is faster than HARD when new). The fit gives a fuel effect of about
--0.057 s/lap.
+-0.049 s/lap.
 
 **Optimizer.** Fuel and base pace are identical across candidate strategies over the same laps, so they cancel.
 The optimizer minimizes tire pace + wear + pit loss, where pit loss is **estimated from the data** per race
-(median of in-lap + out-lap minus two local clean laps, over green-flag stops: 20-25 s across the ten races).
+(median of in-lap + out-lap minus two local clean laps, over green-flag stops: about 20-25 s across the 23 races).
 
 **Monte-Carlo.** 4,000 simulated races per window: log-normal wear multiplier and a safety car with probability 0.45
 that makes stops in its window cost 45% of normal. The headline output is *regret*: seconds lost versus the best pit lap
 of the same simulated race (mean and P10-P90), plus how often each pit lap is the best. A wear multiplier shifts every
 lap equally, so it cancels out of regret, which is why regret, not total time, is what's plotted.
 
-## Results (leave-one-race-out, 2022-2023)
+## Results (leave-one-race-out, 23 dry races)
 
-Each race is held out in turn; the model is fit on the other nine.
+Each race is held out in turn; every model is fit only on the other 22. Intervals are 95% **cluster-bootstrap**
+intervals that resample whole *races* (2,000 resamples), because a new race, not a new lap, is what the model has to
+generalise to. Laps within a race are strongly correlated, so a lap-level interval would be far too narrow.
 
 **Tire model: predicting the rest of a stint.** Given the first 3 clean laps of a stint, predict the remaining laps
-(only laps after lap 20 are scored; 4,735 laps). `calibrated` rescales fuel and wear using only laps 1-20 of the
-held-out race.
+(only laps after lap 20 are scored; 11,362 laps). `circuit prior` uses no laps of the held-out race; `calibrated` uses
+laps 1-20; `blend` averages the two with fixed weight 0.5.
 
-| Predictor | RMSE (s) | MAE (s) |
-|---|---|---|
-| Flat (lap times stay at anchor level) | 1.152 | 0.839 |
-| Fuel trend only | 1.229 | 0.905 |
-| Pooled model (fit on the other 9 races) | 1.145 | 0.851 |
-| **Calibrated model** | **0.888** | **0.631** |
+| Predictor | RMSE (s) | MAE (s) | Error reduction vs flat (95% interval) |
+|---|---|---|---|
+| Flat (lap times stay at anchor level) | 1.116 | 0.814 | - |
+| Fuel trend only | 1.190 | 0.911 | worse than flat |
+| Pooled model (one set of wear parameters) | 1.066 | 0.796 | 4.5% (-2.9% to 10.1%) |
+| Circuit prior (this circuit in other races) | 1.005 | 0.745 | 9.9% (-0.8% to 19.5%) |
+| Calibrated (first 20 laps of this race) | 0.995 | 0.732 | 10.8% (-8.0% to 26.9%) |
+| **Blend (prior + in-race)** | **0.934** | **0.685** | **16.3% (2.9% to 28.0%)** |
 
-Calibration cuts error by about 23% against the flat baseline. Per race (RMSE, calibrated vs flat): 2022 Bahrain 0.69 vs 1.12,
-Silverstone 0.70 vs 0.89, Monza 0.70 vs 0.78, Abu Dhabi 0.99 vs 0.89; 2023 Bahrain 0.66 vs 0.78, Australia 0.76 vs 1.84,
-Monaco 1.68 vs 1.97, Silverstone 0.62 vs 0.82, Monza 0.60 vs 0.61, Abu Dhabi 0.57 vs 0.56. It wins clearly at six
-circuits, ties at three, and loses at 2022 Abu Dhabi.
+Read this carefully. **Only the blend's interval stays above zero.** The pooled model is statistically
+indistinguishable from the flat baseline, which is the headline finding: one set of wear parameters does not transfer
+between circuits. Each of the two ways of fixing that (history of the circuit, or the first laps of the race) helps on
+average but is noisy on its own; they fail on different races, so averaging them is more reliable than either.
 
-The **pooled** model alone does *not* beat the flat baseline (1.145 vs 1.152). Wear varies too much between circuits for one set
-of parameters to transfer, which is why in-race calibration matters.
+*A correction to an earlier version of this README:* on the first 10 races, calibration alone looked like a 23%
+improvement. On 23 races it is 11% with an interval that includes zero. The earlier figure was a small-sample estimate.
 
-**Pit call: one-stop drivers, green-flag stop.** 44 driver-races. Given only the start tire and race length:
+**Is the blend weight a lucky choice?** The weight (0.5) and the prior strength (1.0) were fixed before looking at
+results. [`results/blend_sweep.json`](results/blend_sweep.json) sweeps them: RMSE is 0.93-0.97 s for weights 0.25-0.75
+and any strength tried, 1.005 for prior only and 0.995 for calibration only. The optimum is broad, so the result does
+not hinge on the choice.
 
-| Predictor | Mean abs. error vs the lap actually pitted |
+**Does it transfer across seasons?** Train on one season, test on the other:
+
+| Train -> test | Races tested | Flat | Pooled | Circuit prior | Calibrated | Blend |
+|---|---|---|---|---|---|---|
+| 2022 -> 2023 | 5 | 1.039 | 0.913 | 0.776 | 0.780 | **0.684** |
+| 2023 -> 2022 | 18 | 1.137 | 1.085 | 1.055 | 1.031 | **0.980** |
+
+The blend is best both ways. The 2023 side has only 5 training races, so the prior there is thin; treat the first row
+as the stronger test (18 training races, 5 test circuits that all appear in the training season).
+
+**Pit call: one-stop drivers, green-flag stop.** 93 driver-races. Given only the start tire and race length:
+
+| Predictor | Mean abs. error vs the lap actually pitted (95% interval) |
 |---|---|
-| Pit at the average fraction of race distance | 8.4 laps |
-| Pit at mid-race | 7.3 laps |
-| Optimizer | 6.8 laps |
+| Pit at mid-race | 7.3 laps (6.0 to 8.7) |
+| Optimizer on the circuit-prior model | 7.1 laps (5.0 to 8.8) |
+| Pit at the average fraction of race distance | 6.6 laps (5.5 to 7.9) |
+| Optimizer (pooled model) | 6.2 laps (4.4 to 8.1) |
 
-The optimizer is ahead of both baselines on this sample, but by under a lap with 44 driver-races, so treat it as
-"not worse", not as a proven edge. The median time-loss curve is flat, with a 7-lap window of pit laps within 0.5 s of the
-optimum, so the exact argmin is not well determined by tire wear alone. Real stops are also decided by traffic, track
-position and safety cars, which this model does not see. The Monte-Carlo module exists to make that flatness visible
-rather than hide it behind a single lap.
+The optimizer is about 1 lap closer than mid-race, but the interval on the difference is -3.1 to +1.1 laps, which
+includes zero. **This does not show the optimizer beats a simple rule.** The reason is visible in the model: the
+median time-loss curve is flat, with a 7-lap window of pit laps within 0.5 s of the optimum, so the exact argmin is
+not well determined by tire wear alone. Real stops are also decided by traffic, track position and safety cars, which
+this model does not see. The Monte-Carlo module exists to make that flatness visible rather than hide it behind a
+single lap.
 
 ## Limitations
 
-- Ten races from two seasons. Parameters are not claimed to generalize to other regulations or tire compounds.
+- 23 races, 18 of them from 2022, and only 5 circuits appear in both seasons. Parameters are not claimed to generalize to other regulations or tire compounds.
 - One-stop optimizer only. The optimizer does not model traffic, DRS trains, fuel-saving or rival reactions.
 - The undercut calculator uses the pace difference only, with equal pit loss for both cars; it ignores out-lap traffic.
 - Monte-Carlo safety-car and wear-uncertainty parameters are assumptions, not fitted.
@@ -128,7 +149,7 @@ python -m f1strategy.data               # rebuild data/laps.csv.gz from FastF1
 python -m f1strategy.fit                # refit the model -> model/degradation.json
 python -m f1strategy.backtest           # reproduce the results above -> results/
 python -m scripts.export_figures        # regenerate docs/img/*.png
-pytest                                  # 32 tests, no network needed
+pytest                                  # 41 tests, no network needed
 ```
 
 FastF1 downloads race data on first use and caches it in `cache/` (git-ignored, ~1 GB for ten races).
@@ -140,15 +161,16 @@ The app and tests do not need it.
 f1strategy/
   data.py         FastF1 -> tidy lap table, clean-lap rules, pit-loss estimate
   tire_model.py   fuel-corrected degradation model, fit + calibrate + JSON I/O
+  circuit.py      circuit prior (shrunk per-circuit wear scales) and the prior/in-race blend
   optimizer.py    one-stop pit-window optimizer
   montecarlo.py   robustness under uncertain wear and safety cars
   undercut.py     undercut / overcut gain
-  backtest.py     leave-one-race-out evaluation
+  backtest.py     leave-one-race-out evaluation, cluster bootstrap, cross-season test
   charts.py       interactive Plotly figures
 app.py            Streamlit app
-data/             bundled clean lap table (CSV.gz)
+data/             bundled lap table (CSV.gz) and manifest.json (kept / wet / failed races)
 model/            fitted parameters (JSON)
-results/          backtest output (JSON, CSV)
+results/          backtest.json, pit_calls.csv, blend_sweep.json
 docs/img/         README images (scripts/export_figures.py)
 tests/            pytest, synthetic data with known ground truth
 ```
@@ -160,14 +182,15 @@ respects the rules of racing (two compounds, minimum stint length) and basic mon
 earlier), that the Monte-Carlo is reproducible and reduces to the deterministic optimizer when noise is removed, and
 that the pit-loss estimator recovers a known value.
 
-### Adding 2024
+### Adding more races (2023 and 2024)
 
-FastF1 3.10 needs a Formula 1 account to fetch 2024 timing data. With your own login (never commit it):
+FastF1 3.10 needs a Formula 1 account for any race that is not already cached. With your own login (never commit it):
 
 ```bash
 export F1_USERNAME=you@example.com F1_PASSWORD=...
-python -m f1strategy.data && python -m f1strategy.fit && python -m f1strategy.backtest
+python -m f1strategy.data      # resumable: keeps the 23 races, fetches the 16 missing 2023 races
+python -m f1strategy.fit && python -m f1strategy.backtest && python -m scripts.blend_sweep
 ```
 
-The four 2024 races already in `RACES` (Bahrain, Spain, Monza, Abu Dhabi) are then included, and the bundle, model and
-results regenerate. Races that cannot be fetched are skipped with a printed warning, never silently.
+Add 2024 by setting `SEASONS = (2022, 2023, 2024)` in `f1strategy/data.py`. Races that cannot be fetched are recorded in
+`data/manifest.json`, never dropped silently, and every number in this README regenerates from `results/`.

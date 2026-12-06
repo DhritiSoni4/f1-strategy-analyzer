@@ -11,24 +11,30 @@ import pandas as pd
 DRY_COMPOUNDS = ("SOFT", "MEDIUM", "HARD")
 OUTLIER_RATIO = 1.04  # laps slower than 104% of the driver's median clean lap are not representative
 
-# Races used for fitting and backtesting: dry races sampled from the 2022, 2023 and 2024 seasons.
-# Several circuits appear in more than one year, so the backtest can also test across seasons.
-RACES: list[tuple[int, str]] = [
-    (2022, "Bahrain"),
-    (2022, "Silverstone"),
-    (2022, "Monza"),
-    (2022, "Abu Dhabi"),
-    (2023, "Bahrain"),
-    (2023, "Australia"),
-    (2023, "Monaco"),
-    (2023, "Silverstone"),
-    (2023, "Monza"),
-    (2023, "Abu Dhabi"),
-    (2024, "Bahrain"),
-    (2024, "Spain"),
-    (2024, "Monza"),
-    (2024, "Abu Dhabi"),
-]
+# Short, stable race labels (the "Race" column is e.g. "2023 Silverstone"). Anything not listed uses the
+# event name without " Grand Prix".
+LABELS = {
+    "British": "Silverstone", "Italian": "Monza", "Australian": "Australia", "Spanish": "Spain",
+    "Austrian": "Austria", "Canadian": "Canada", "Hungarian": "Hungary", "Belgian": "Belgium",
+    "Dutch": "Netherlands", "Japanese": "Japan", "French": "France", "Saudi Arabian": "Saudi Arabia",
+    "Emilia Romagna": "Imola", "São Paulo": "Sao Paulo", "United States": "United States",
+}
+SEASONS = (2022, 2023)  # 2024 timing needs a Formula 1 account (see README)
+MAX_WET_SHARE = 0.05  # a race is "dry" if under 5% of its laps were run on intermediates or wets
+
+
+def label_for(event_name: str) -> str:
+    short = event_name.removesuffix(" Grand Prix")
+    return LABELS.get(short, short)
+
+
+def season_schedule(year: int) -> list[tuple[int, str]]:
+    """(round number, label) for every race of a season."""
+    import fastf1
+
+    schedule = fastf1.get_event_schedule(year, include_testing=False)
+    return [(int(r["RoundNumber"]), label_for(r["EventName"])) for _, r in schedule.iterrows()]
+
 
 DEFAULT_CACHE = Path(__file__).resolve().parent.parent / "cache"
 
@@ -40,7 +46,8 @@ def load_session(year: int, race: str, cache_dir: str | Path = DEFAULT_CACHE):
     logging.getLogger("fastf1").setLevel(logging.ERROR)
     Path(cache_dir).mkdir(parents=True, exist_ok=True)
     fastf1.Cache.enable_cache(str(cache_dir))
-    session = fastf1.get_session(year, race, "R")
+    rounds = {label: rnd for rnd, label in season_schedule(year)}
+    session = fastf1.get_session(year, rounds.get(race, race), "R")
     session.load(telemetry=False, weather=False, messages=False)
     return session
 
@@ -87,7 +94,7 @@ def laps_table(session, race_label: str) -> pd.DataFrame:
     return df
 
 
-def load_races(races: list[tuple[int, str]] | None = None, cache_dir: str | Path = DEFAULT_CACHE) -> pd.DataFrame:
+def load_races(races: list[tuple[int, str]], cache_dir: str | Path = DEFAULT_CACHE) -> pd.DataFrame:
     """Concatenate the lap tables of several races. ``Race`` is e.g. ``"2023 Bahrain"``.
 
     FastF1 (3.10+) needs a Formula 1 account for recent seasons' timing data: set ``F1_USERNAME`` and
@@ -95,7 +102,7 @@ def load_races(races: list[tuple[int, str]] | None = None, cache_dir: str | Path
     silently producing an empty table, and the bundle records which races it holds.
     """
     frames = []
-    for year, name in races or RACES:
+    for year, name in races:
         try:
             session = load_session(year, name, cache_dir)
             frames.append(laps_table(session, f"{year} {name}"))
@@ -165,24 +172,72 @@ def first_stops(laps: pd.DataFrame) -> pd.DataFrame:
 BUNDLE = Path(__file__).resolve().parent.parent / "data" / "laps.csv.gz"
 
 
-def export_bundle(path: str | Path = BUNDLE) -> Path:
-    """Write the lap table for ``RACES`` to a small compressed CSV so the app runs without FastF1."""
+def wet_share(table: pd.DataFrame) -> float:
+    """Fraction of a race's laps run on intermediates or full wets."""
+    known = table["Compound"].notna()
+    return float(table.loc[known, "Compound"].isin(("INTERMEDIATE", "WET")).mean()) if known.any() else 1.0
+
+
+MANIFEST = BUNDLE.with_name("manifest.json")
+
+
+def build_bundle(seasons: tuple[int, ...] = SEASONS, path: str | Path = BUNDLE, patience: int = 3) -> Path:
+    """Download every race of ``seasons``, keep the dry ones, write one compressed lap table.
+
+    Resumable: races already in the bundle are kept, races found to be wet are remembered in the manifest and
+    never re-fetched, and failures (API rate limits, transient errors) are retried after a cooldown, up to
+    ``patience`` rounds. ``manifest.json`` records which races were kept, wet or failed.
+    """
+    import json
+    import time
+
     path = Path(path)
+    have = pd.read_csv(path) if path.exists() else pd.DataFrame()
+    frames = {tag: g for tag, g in have.groupby("Race")} if len(have) else {}
+    manifest = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
+    wet = dict(manifest.get("wet", {}))
+
+    for attempt in range(patience):
+        failed: dict[str, str] = {}
+        for year in seasons:
+            for _, label in season_schedule(year):
+                tag = f"{year} {label}"
+                if tag in frames or tag in wet:
+                    continue
+                try:
+                    table = laps_table(load_session(year, label), tag)
+                except Exception as exc:
+                    failed[tag] = type(exc).__name__
+                    continue
+                share = wet_share(table)
+                if share > MAX_WET_SHARE:
+                    wet[tag] = round(share, 2)
+                    print(f"wet     {tag}: {share:.0%} of laps on inters/wets", flush=True)
+                else:
+                    frames[tag] = table
+                    print(f"kept    {tag}: {int(table['Clean'].sum())} clean laps", flush=True)
+        if not any(v == "RateLimitExceededError" for v in failed.values()) or attempt == patience - 1:
+            break  # login failures will not fix themselves; only API rate limits are worth waiting out
+        print(f"{len(failed)} races failed ({', '.join(sorted(set(failed.values())))}); cooling down 10 min", flush=True)
+        time.sleep(600)
+
     path.parent.mkdir(parents=True, exist_ok=True)
-    load_races(RACES).to_csv(path, index=False, compression="gzip")
+    ordered = sorted(frames)
+    pd.concat([frames[t] for t in ordered], ignore_index=True).to_csv(path, index=False, compression="gzip")
+    note = "DataNotLoadedError = FastF1 needs a Formula 1 login (F1_USERNAME / F1_PASSWORD) for races not yet cached"
+    MANIFEST.write_text(json.dumps({"kept": ordered, "wet": wet, "failed": failed, "note": note}, indent=2))
+    print(f"kept {len(ordered)}, wet {len(wet)}, failed {len(failed)}")
     return path
 
 
-def load_laps(prefer_bundle: bool = True) -> pd.DataFrame:
-    """Lap table from the bundled CSV when present (fast, no network), else straight from FastF1."""
-    if prefer_bundle and BUNDLE.exists():
-        df = pd.read_csv(BUNDLE)
-        for col in ("PitIn", "PitOut", "IsAccurate", "Deleted", "Clean"):
-            df[col] = df[col].astype(bool)
-        df["TrackStatus"] = df["TrackStatus"].astype(str)
-        return df
-    return load_races(RACES)
+def load_laps() -> pd.DataFrame:
+    """The bundled lap table (fast, no network). Rebuild it with ``python -m f1strategy.data``."""
+    df = pd.read_csv(BUNDLE)
+    for col in ("PitIn", "PitOut", "IsAccurate", "Deleted", "Clean"):
+        df[col] = df[col].astype(bool)
+    df["TrackStatus"] = df["TrackStatus"].astype(str)
+    return df
 
 
 if __name__ == "__main__":
-    print("wrote", export_bundle())
+    print("wrote", build_bundle())

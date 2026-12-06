@@ -2,66 +2,306 @@
   "races": {
     "2022 Abu Dhabi": {
       "tire_rmse_s": {
-        "pooled": 0.994,
-        "calibrated": 0.987,
-        "fuel_only": 1.467,
+        "pooled": 0.981,
+        "circuit_prior": 0.864,
+        "calibrated": 0.792,
+        "blend": 0.819,
+        "fuel_only": 1.31,
         "flat": 0.886
       },
       "pit_mae_laps": {
-        "Optimizer": 7.14,
-        "MeanFractionBaseline": 8.14,
+        "OptimizerCircuitPrior": 3.86,
+        "Optimizer": 4.57,
+        "MeanFractionBaseline": 5.86,
         "MidRaceBaseline": 6.71
       },
       "n_scored_laps": 606,
       "n_one_stop_drivers": 7
     },
+    "2022 Australia": {
+      "tire_rmse_s": {
+        "pooled": 1.777,
+        "circuit_prior": 1.504,
+        "calibrated": 1.329,
+        "blend": 1.409,
+        "fuel_only": 1.408,
+        "flat": 2.08
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 11.23,
+        "Optimizer": 6.0,
+        "MeanFractionBaseline": 8.23,
+        "MidRaceBaseline": 9.92
+      },
+      "n_scored_laps": 489,
+      "n_one_stop_drivers": 13
+    },
+    "2022 Austria": {
+      "tire_rmse_s": {
+        "pooled": 1.137,
+        "circuit_prior": 1.137,
+        "calibrated": 1.093,
+        "blend": 1.113,
+        "fuel_only": 1.464,
+        "flat": 0.871
+      },
+      "pit_mae_laps": null,
+      "n_scored_laps": 427,
+      "n_one_stop_drivers": 0
+    },
+    "2022 Azerbaijan": {
+      "tire_rmse_s": {
+        "pooled": 0.931,
+        "circuit_prior": 0.931,
+        "calibrated": 0.904,
+        "blend": 0.917,
+        "fuel_only": 0.876,
+        "flat": 1.135
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 2.0,
+        "Optimizer": 2.0,
+        "MeanFractionBaseline": 4.0,
+        "MidRaceBaseline": 7.0
+      },
+      "n_scored_laps": 394,
+      "n_one_stop_drivers": 2
+    },
     "2022 Bahrain": {
       "tire_rmse_s": {
-        "pooled": 1.17,
-        "calibrated": 0.685,
-        "fuel_only": 1.549,
+        "pooled": 1.091,
+        "circuit_prior": 0.95,
+        "calibrated": 0.757,
+        "blend": 0.836,
+        "fuel_only": 1.491,
         "flat": 1.123
       },
       "pit_mae_laps": null,
       "n_scored_laps": 345,
       "n_one_stop_drivers": 0
     },
+    "2022 Belgium": {
+      "tire_rmse_s": {
+        "pooled": 1.198,
+        "circuit_prior": 1.198,
+        "calibrated": 0.928,
+        "blend": 0.958,
+        "fuel_only": 1.452,
+        "flat": 1.143
+      },
+      "pit_mae_laps": null,
+      "n_scored_laps": 315,
+      "n_one_stop_drivers": 0
+    },
+    "2022 Canada": {
+      "tire_rmse_s": {
+        "pooled": 1.084,
+        "circuit_prior": 1.084,
+        "calibrated": 1.743,
+        "blend": 1.351,
+        "fuel_only": 1.302,
+        "flat": 1.012
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 8.33,
+        "Optimizer": 8.33,
+        "MeanFractionBaseline": 16.33,
+        "MidRaceBaseline": 15.33
+      },
+      "n_scored_laps": 666,
+      "n_one_stop_drivers": 3
+    },
+    "2022 France": {
+      "tire_rmse_s": {
+        "pooled": 0.635,
+        "circuit_prior": 0.635,
+        "calibrated": 0.701,
+        "blend": 0.651,
+        "fuel_only": 0.756,
+        "flat": 0.717
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 5.0,
+        "Optimizer": 5.0,
+        "MeanFractionBaseline": 8.0,
+        "MidRaceBaseline": 10.0
+      },
+      "n_scored_laps": 419,
+      "n_one_stop_drivers": 1
+    },
+    "2022 Hungary": {
+      "tire_rmse_s": {
+        "pooled": 1.054,
+        "circuit_prior": 1.054,
+        "calibrated": 1.296,
+        "blend": 1.055,
+        "fuel_only": 1.383,
+        "flat": 1.098
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 3.33,
+        "Optimizer": 3.33,
+        "MeanFractionBaseline": 8.0,
+        "MidRaceBaseline": 10.33
+      },
+      "n_scored_laps": 715,
+      "n_one_stop_drivers": 3
+    },
+    "2022 Mexico City": {
+      "tire_rmse_s": {
+        "pooled": 0.96,
+        "circuit_prior": 0.96,
+        "calibrated": 1.164,
+        "blend": 0.962,
+        "fuel_only": 1.334,
+        "flat": 0.886
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 10.0,
+        "Optimizer": 10.0,
+        "MeanFractionBaseline": 6.94,
+        "MidRaceBaseline": 6.75
+      },
+      "n_scored_laps": 832,
+      "n_one_stop_drivers": 16
+    },
+    "2022 Miami": {
+      "tire_rmse_s": {
+        "pooled": 1.103,
+        "circuit_prior": 1.103,
+        "calibrated": 0.942,
+        "blend": 0.825,
+        "fuel_only": 0.817,
+        "flat": 1.375
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 3.7,
+        "Optimizer": 3.7,
+        "MeanFractionBaseline": 3.9,
+        "MidRaceBaseline": 5.1
+      },
+      "n_scored_laps": 412,
+      "n_one_stop_drivers": 10
+    },
     "2022 Monza": {
       "tire_rmse_s": {
-        "pooled": 0.728,
-        "calibrated": 0.701,
-        "fuel_only": 0.845,
+        "pooled": 0.821,
+        "circuit_prior": 0.992,
+        "calibrated": 0.804,
+        "blend": 0.795,
+        "fuel_only": 0.75,
         "flat": 0.777
       },
       "pit_mae_laps": {
-        "Optimizer": 6.44,
-        "MeanFractionBaseline": 8.22,
+        "OptimizerCircuitPrior": 7.0,
+        "Optimizer": 7.33,
+        "MeanFractionBaseline": 7.89,
         "MidRaceBaseline": 8.0
       },
       "n_scored_laps": 390,
       "n_one_stop_drivers": 9
     },
+    "2022 Netherlands": {
+      "tire_rmse_s": {
+        "pooled": 0.601,
+        "circuit_prior": 0.601,
+        "calibrated": 0.584,
+        "blend": 0.589,
+        "fuel_only": 0.911,
+        "flat": 0.563
+      },
+      "pit_mae_laps": null,
+      "n_scored_laps": 582,
+      "n_one_stop_drivers": 0
+    },
+    "2022 Sao Paulo": {
+      "tire_rmse_s": {
+        "pooled": 0.713,
+        "circuit_prior": 0.713,
+        "calibrated": 0.847,
+        "blend": 0.746,
+        "fuel_only": 1.041,
+        "flat": 0.681
+      },
+      "pit_mae_laps": null,
+      "n_scored_laps": 570,
+      "n_one_stop_drivers": 0
+    },
+    "2022 Saudi Arabia": {
+      "tire_rmse_s": {
+        "pooled": 1.96,
+        "circuit_prior": 1.96,
+        "calibrated": 1.209,
+        "blend": 1.545,
+        "fuel_only": 1.58,
+        "flat": 2.257
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 12.5,
+        "Optimizer": 12.5,
+        "MeanFractionBaseline": 8.75,
+        "MidRaceBaseline": 10.5
+      },
+      "n_scored_laps": 294,
+      "n_one_stop_drivers": 4
+    },
     "2022 Silverstone": {
       "tire_rmse_s": {
-        "pooled": 0.815,
-        "calibrated": 0.703,
-        "fuel_only": 0.686,
+        "pooled": 0.887,
+        "circuit_prior": 0.757,
+        "calibrated": 0.713,
+        "blend": 0.665,
+        "fuel_only": 0.659,
         "flat": 0.885
       },
       "pit_mae_laps": null,
       "n_scored_laps": 311,
       "n_one_stop_drivers": 0
     },
+    "2022 Spain": {
+      "tire_rmse_s": {
+        "pooled": 1.347,
+        "circuit_prior": 1.347,
+        "calibrated": 0.982,
+        "blend": 1.115,
+        "fuel_only": 1.798,
+        "flat": 1.329
+      },
+      "pit_mae_laps": null,
+      "n_scored_laps": 644,
+      "n_one_stop_drivers": 0
+    },
+    "2022 United States": {
+      "tire_rmse_s": {
+        "pooled": 0.869,
+        "circuit_prior": 0.869,
+        "calibrated": 0.878,
+        "blend": 0.872,
+        "fuel_only": 0.875,
+        "flat": 0.98
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 4.0,
+        "Optimizer": 4.0,
+        "MeanFractionBaseline": 3.5,
+        "MidRaceBaseline": 3.0
+      },
+      "n_scored_laps": 430,
+      "n_one_stop_drivers": 2
+    },
     "2023 Abu Dhabi": {
       "tire_rmse_s": {
-        "pooled": 0.624,
-        "calibrated": 0.572,
-        "fuel_only": 1.021,
+        "pooled": 0.659,
+        "circuit_prior": 0.571,
+        "calibrated": 0.625,
+        "blend": 0.594,
+        "fuel_only": 0.898,
         "flat": 0.562
       },
       "pit_mae_laps": {
-        "Optimizer": 6.33,
-        "MeanFractionBaseline": 7.67,
+        "OptimizerCircuitPrior": 5.0,
+        "Optimizer": 4.67,
+        "MeanFractionBaseline": 6.67,
         "MidRaceBaseline": 7.33
       },
       "n_scored_laps": 652,
@@ -69,9 +309,11 @@
     },
     "2023 Australia": {
       "tire_rmse_s": {
-        "pooled": 1.765,
-        "calibrated": 0.756,
-        "fuel_only": 0.688,
+        "pooled": 1.431,
+        "circuit_prior": 0.948,
+        "calibrated": 0.884,
+        "blend": 0.641,
+        "fuel_only": 0.812,
         "flat": 1.837
       },
       "pit_mae_laps": null,
@@ -80,12 +322,15 @@
     },
     "2023 Bahrain": {
       "tire_rmse_s": {
-        "pooled": 0.854,
-        "calibrated": 0.66,
-        "fuel_only": 1.289,
+        "pooled": 0.888,
+        "circuit_prior": 0.869,
+        "calibrated": 0.91,
+        "blend": 0.881,
+        "fuel_only": 1.204,
         "flat": 0.783
       },
       "pit_mae_laps": {
+        "OptimizerCircuitPrior": 6.0,
         "Optimizer": 5.0,
         "MeanFractionBaseline": 7.0,
         "MidRaceBaseline": 7.0
@@ -93,31 +338,19 @@
       "n_scored_laps": 486,
       "n_one_stop_drivers": 1
     },
-    "2023 Monaco": {
-      "tire_rmse_s": {
-        "pooled": 1.828,
-        "calibrated": 1.681,
-        "fuel_only": 1.83,
-        "flat": 1.967
-      },
-      "pit_mae_laps": {
-        "Optimizer": 16.0,
-        "MeanFractionBaseline": 17.8,
-        "MidRaceBaseline": 16.4
-      },
-      "n_scored_laps": 562,
-      "n_one_stop_drivers": 5
-    },
     "2023 Monza": {
       "tire_rmse_s": {
-        "pooled": 0.803,
-        "calibrated": 0.599,
-        "fuel_only": 1.311,
+        "pooled": 0.837,
+        "circuit_prior": 0.865,
+        "calibrated": 0.591,
+        "blend": 0.685,
+        "fuel_only": 1.152,
         "flat": 0.61
       },
       "pit_mae_laps": {
-        "Optimizer": 4.08,
-        "MeanFractionBaseline": 7.75,
+        "OptimizerCircuitPrior": 7.08,
+        "Optimizer": 2.08,
+        "MeanFractionBaseline": 4.42,
         "MidRaceBaseline": 5.92
       },
       "n_scored_laps": 482,
@@ -125,14 +358,17 @@
     },
     "2023 Silverstone": {
       "tire_rmse_s": {
-        "pooled": 0.869,
-        "calibrated": 0.621,
-        "fuel_only": 0.64,
+        "pooled": 0.876,
+        "circuit_prior": 0.641,
+        "calibrated": 0.634,
+        "blend": 0.573,
+        "fuel_only": 0.574,
         "flat": 0.818
       },
       "pit_mae_laps": {
-        "Optimizer": 5.14,
-        "MeanFractionBaseline": 3.71,
+        "OptimizerCircuitPrior": 2.86,
+        "Optimizer": 8.43,
+        "MeanFractionBaseline": 5.43,
         "MidRaceBaseline": 2.86
       },
       "n_scored_laps": 371,
@@ -141,24 +377,157 @@
   },
   "overall": {
     "tire_rmse_s": {
-      "pooled": 1.145,
-      "calibrated": 0.888,
-      "fuel_only": 1.229,
-      "flat": 1.152
+      "pooled": 1.066,
+      "circuit_prior": 1.005,
+      "calibrated": 0.995,
+      "blend": 0.934,
+      "fuel_only": 1.19,
+      "flat": 1.116
     },
     "tire_mae_s": {
-      "pooled": 0.851,
-      "calibrated": 0.631,
-      "fuel_only": 0.905,
-      "flat": 0.839
+      "pooled": 0.796,
+      "circuit_prior": 0.745,
+      "calibrated": 0.732,
+      "blend": 0.685,
+      "fuel_only": 0.911,
+      "flat": 0.814
     },
     "pit_mae_laps": {
-      "Optimizer": 6.75,
-      "MeanFractionBaseline": 8.39,
-      "MidRaceBaseline": 7.3
+      "OptimizerCircuitPrior": 7.11,
+      "Optimizer": 6.22,
+      "MeanFractionBaseline": 6.65,
+      "MidRaceBaseline": 7.27
     },
     "median_half_second_pit_window_laps": 7.0,
-    "n_scored_laps": 4735,
-    "n_one_stop_drivers": 44
+    "n_races": 23,
+    "n_scored_laps": 11362,
+    "n_one_stop_drivers": 93
+  },
+  "intervals": {
+    "method": "cluster bootstrap over races, 2000 resamples, 95% percentile interval",
+    "tire": {
+      "rmse_pooled": {
+        "value": 1.066,
+        "lo": 0.934,
+        "hi": 1.2
+      },
+      "rmse_circuit_prior": {
+        "value": 1.005,
+        "lo": 0.886,
+        "hi": 1.123
+      },
+      "rmse_calibrated": {
+        "value": 0.995,
+        "lo": 0.848,
+        "hi": 1.139
+      },
+      "rmse_blend": {
+        "value": 0.934,
+        "lo": 0.822,
+        "hi": 1.041
+      },
+      "rmse_fuel_only": {
+        "value": 1.19,
+        "lo": 1.056,
+        "hi": 1.318
+      },
+      "rmse_flat": {
+        "value": 1.116,
+        "lo": 0.918,
+        "hi": 1.309
+      },
+      "gain_pooled_vs_flat_pct": {
+        "value": 4.533,
+        "lo": -2.937,
+        "hi": 10.105
+      },
+      "gain_circuit_prior_vs_flat_pct": {
+        "value": 9.94,
+        "lo": -0.775,
+        "hi": 19.452
+      },
+      "gain_calibrated_vs_flat_pct": {
+        "value": 10.834,
+        "lo": -7.99,
+        "hi": 26.904
+      },
+      "gain_blend_vs_flat_pct": {
+        "value": 16.323,
+        "lo": 2.876,
+        "hi": 27.956
+      }
+    },
+    "pit": {
+      "mae_OptimizerCircuitPrior": {
+        "value": 7.108,
+        "lo": 5.027,
+        "hi": 8.772
+      },
+      "mae_Optimizer": {
+        "value": 6.215,
+        "lo": 4.397,
+        "hi": 8.072
+      },
+      "mae_MeanFractionBaseline": {
+        "value": 6.645,
+        "lo": 5.5,
+        "hi": 7.941
+      },
+      "mae_MidRaceBaseline": {
+        "value": 7.269,
+        "lo": 6.034,
+        "hi": 8.654
+      },
+      "optimizer_minus_midrace": {
+        "value": -1.054,
+        "lo": -3.07,
+        "hi": 1.112
+      },
+      "prior_optimizer_minus_midrace": {
+        "value": -0.161,
+        "lo": -1.976,
+        "hi": 1.167
+      }
+    }
+  },
+  "cross_season": {
+    "train_other_test_2022": {
+      "tire_rmse_s": {
+        "pooled": 1.085,
+        "circuit_prior": 1.055,
+        "calibrated": 1.031,
+        "blend": 0.98,
+        "fuel_only": 1.314,
+        "flat": 1.137
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 6.5,
+        "Optimizer": 6.5,
+        "MeanFractionBaseline": 7.69,
+        "MidRaceBaseline": 7.94
+      },
+      "n_races": 18,
+      "n_scored_laps": 8841,
+      "n_one_stop_drivers": 70
+    },
+    "train_other_test_2023": {
+      "tire_rmse_s": {
+        "pooled": 0.913,
+        "circuit_prior": 0.776,
+        "calibrated": 0.78,
+        "blend": 0.684,
+        "fuel_only": 0.957,
+        "flat": 1.039
+      },
+      "pit_mae_laps": {
+        "OptimizerCircuitPrior": 5.17,
+        "Optimizer": 4.96,
+        "MeanFractionBaseline": 4.74,
+        "MidRaceBaseline": 5.22
+      },
+      "n_races": 5,
+      "n_scored_laps": 2521,
+      "n_one_stop_drivers": 23
+    }
   }
 }

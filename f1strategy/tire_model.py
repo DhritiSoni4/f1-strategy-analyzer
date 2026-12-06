@@ -118,17 +118,17 @@ class DegradationModel:
         )
 
     # ---- in-race calibration ------------------------------------------------------
-    def calibrate(self, race_laps: pd.DataFrame, max_lap: int = 20) -> "DegradationModel":
-        """Rescale fuel and wear to one race using only laps up to ``max_lap``.
+    def scales(self, race_laps: pd.DataFrame, max_lap: int = 20) -> tuple[float, float] | None:
+        """(fuel_scale, wear_scale) that fit one race, using only laps up to ``max_lap``.
 
         Wear differs a lot between circuits (Bahrain is abrasive, Monaco barely wears tires),
         which a model pooled over many circuits cannot know in advance. A pit wall observes the
         first stints and corrects the model; this does the same with two scalars fitted by
-        bounded least squares with per-driver baselines: ``fuel_scale`` and ``wear_scale``.
+        bounded least squares with per-driver baselines. Returns ``None`` when there are too few laps.
         """
         d = race_laps.loc[race_laps["Clean"] & (race_laps["LapNumber"] <= max_lap)]
         if len(d) < 40:
-            return self
+            return None
         g = d["Driver"].astype("category").cat.codes.to_numpy()
         n = int(g.max()) + 1
         comp = d["Compound"].to_numpy()
@@ -142,7 +142,9 @@ class DegradationModel:
         lb = np.r_[np.full(n, -np.inf), 0.0, 0.0]
         ub = np.r_[np.full(n, np.inf), 3.0, 6.0]
         sol = lsq_linear(X, d["LapTime"].to_numpy(float) - offsets, bounds=(lb, ub))
-        fuel_scale, wear_scale = float(sol.x[n]), float(sol.x[n + 1])
+        return float(sol.x[n]), float(sol.x[n + 1])
+
+    def scaled(self, fuel_scale: float, wear_scale: float) -> "DegradationModel":
         return DegradationModel(
             fuel_per_lap=self.fuel_per_lap * fuel_scale,
             compounds={
@@ -152,6 +154,11 @@ class DegradationModel:
             trained_on=self.trained_on,
             n_laps=self.n_laps,
         )
+
+    def calibrate(self, race_laps: pd.DataFrame, max_lap: int = 20) -> "DegradationModel":
+        """Rescale fuel and wear to one race using only laps up to ``max_lap``."""
+        found = self.scales(race_laps, max_lap)
+        return self if found is None else self.scaled(*found)
 
     # ---- persistence ------------------------------------------------------------
     def to_json(self, path: str | Path) -> None:

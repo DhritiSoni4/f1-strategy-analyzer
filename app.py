@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from f1strategy import charts
+from f1strategy.circuit import CircuitPrior, circuit_of
 from f1strategy.data import DRY_COMPOUNDS, estimate_pit_loss, first_stops, load_laps
 from f1strategy.fit import MODEL_PATH
 from f1strategy.montecarlo import MCConfig, robust_pit_lap, simulate_pit_window
@@ -61,6 +62,12 @@ def get_laps() -> pd.DataFrame:
 @st.cache_resource
 def get_model() -> DegradationModel:
     return DegradationModel.from_json(MODEL_PATH) if MODEL_PATH.exists() else DegradationModel.fit(get_laps())
+
+
+@st.cache_resource(show_spinner="Learning this circuit from the other races...")
+def get_prior(race: str) -> CircuitPrior:
+    """Prior built from every *other* race, so the selected race never informs its own prior."""
+    return CircuitPrior.fit(get_model(), get_laps().query("Race != @race"))
 
 
 @st.cache_data
@@ -115,12 +122,28 @@ with tab_lab:
         st.warning(f"{driver} is on {compound} tires here; this dry-tire model does not apply. Move the lap slider.")
     else:
         can_cal = current_lap >= 15
-        calibrate = st.toggle(
-            "Calibrate model to this race (uses laps already run)",
-            value=can_cal, disabled=not can_cal,
-            help="Rescales fuel and wear from this race's laps up to the current lap. Needs lap 15 or later. This is what cut held-out error ~27% in the backtest.",
+        options = ["Circuit prior + in-race blend", "Circuit prior (before the race)", "Calibrated to this race", "Pooled model"]
+        choice = st.radio(
+            "Tire model", options, horizontal=True, index=0 if can_cal else 1,
+            help="Pooled: one model for all tracks. Circuit prior: scaled by how this circuit wore tires in other races "
+                 "(uses no laps from this race). Calibrated: scaled from this race's laps up to the current lap (needs lap 15+). "
+                 "Blend: the average of the two, which scored best in the backtest.",
         )
-        model = pooled.calibrate(laps, max_lap=current_lap) if calibrate and can_cal else pooled
+        prior = get_prior(race)
+        observed = pooled.scales(laps, max_lap=current_lap) if can_cal else None
+        if choice in (options[0], options[2]) and observed is None:
+            st.caption("In-race calibration needs lap 15 or later; using the circuit prior until then.")
+        if choice == options[3]:
+            model = pooled
+        elif choice == options[2]:
+            model = pooled if observed is None else pooled.scaled(*observed)
+        elif choice == options[1]:
+            model = prior.apply(pooled, race)
+        else:
+            model = prior.blend(pooled, race, observed)
+        n_hist = len(prior.seen.get(circuit_of(race), []))
+        st.caption(f"{circuit_of(race)}: {n_hist} other race{'s' if n_hist != 1 else ''} of this circuit in the training data"
+                   f"{'' if n_hist else ' (the circuit prior equals the pooled model)'}.")
         used = tuple(sorted((set(d.loc[d["LapNumber"] <= max(current_lap, 1), "Compound"].dropna()) & set(DRY_COMPOUNDS)) - {compound}))
         sit = Situation(compound=compound, tire_age=age, current_lap=current_lap, total_laps=total_laps, pit_loss=pit_loss, compounds_used=used)
         try:
@@ -197,18 +220,26 @@ with tab_model:
     bt = Path(__file__).parent / "results" / "backtest.json"
     if bt.exists():
         res = json.loads(bt.read_text())
-        o = res["overall"]
-        st.markdown("#### Leave-one-race-out backtest")
+        o, iv = res["overall"], res["intervals"]
+        t, pit = iv["tire"], iv["pit"]
+        st.markdown(f"#### Leave-one-race-out backtest · {o['n_races']} dry races · {o['n_scored_laps']:,} held-out laps")
         k1, k2, k3 = st.columns(3)
-        k1.markdown(kpi("Calibrated model RMSE", f"{o['tire_rmse_s']['calibrated']:.2f} s", f"on {o['n_scored_laps']:,} held-out laps", hot=True), unsafe_allow_html=True)
-        k2.markdown(kpi("Flat baseline RMSE", f"{o['tire_rmse_s']['flat']:.2f} s", "lap times stay at the stint's anchor level"), unsafe_allow_html=True)
-        cut = 100 * (1 - o["tire_rmse_s"]["calibrated"] / o["tire_rmse_s"]["flat"])
-        k3.markdown(kpi("Error reduction", f"{cut:.0f}%", "calibrated vs flat"), unsafe_allow_html=True)
-        st.plotly_chart(charts.backtest_figure(o, res["races"]), width="stretch")
-        pm = o["pit_mae_laps"]
+        g = t["gain_blend_vs_flat_pct"]
+        k1.markdown(kpi("Best model: prior + in-race blend", f"{o['tire_rmse_s']['blend']:.2f} s", f"RMSE vs {o['tire_rmse_s']['flat']:.2f} s for a flat baseline", hot=True), unsafe_allow_html=True)
+        k2.markdown(kpi("Error reduction", f"{g['value']:.0f}%", f"95% interval {g['lo']:.0f}% to {g['hi']:.0f}% (resampling races)"), unsafe_allow_html=True)
+        k3.markdown(kpi("Pit-call edge", f"{-pit['optimizer_minus_midrace']['value']:.1f} laps", "vs mid-race; interval includes zero"), unsafe_allow_html=True)
+        st.plotly_chart(charts.interval_figure(t, pit), width="stretch")
         st.markdown(
-            f"**Pit call, honestly:** on {o['n_one_stop_drivers']} one-stop drivers the optimizer is off by **{pm['Optimizer']} laps** on average vs "
-            f"**{pm['MidRaceBaseline']}** for “pit at mid-race”. No meaningful edge: the time-loss curve is flat "
-            f"(median {o['median_half_second_pit_window_laps']:.0f}-lap window within 0.5 s), so the exact lap isn't determined by tire wear alone. "
-            "Pooled-only predictions also don't beat the flat baseline; per-race calibration is what makes the model useful."
+            "**How to read this.** Intervals come from resampling whole *races*, because a new race is what the model has to generalise to. "
+            "Only the blend's interval stays above zero. The pooled model alone is indistinguishable from a flat baseline, and in-race "
+            "calibration alone is noisy. What works is combining what this circuit did in other seasons with what the first 20 laps say. "
+            "On the pit call, the optimizer is about a lap closer than pitting at mid-race, but the interval spans zero, so I do not claim an edge: "
+            "the time-loss curve is flat (median "
+            f"{o['median_half_second_pit_window_laps']:.0f}-lap window within 0.5 s of the best lap), so the exact lap is not determined by tire wear alone."
         )
+        with st.expander("Per-race errors and the cross-season test"):
+            st.plotly_chart(charts.backtest_figure(o, res["races"]), width="stretch")
+            for name, label in (("train_other_test_2023", "Trained on 2022, tested on 2023"), ("train_other_test_2022", "Trained on 2023, tested on 2022")):
+                x = res["cross_season"][name]
+                r = x["tire_rmse_s"]
+                st.markdown(f"**{label}** ({x['n_races']} races): flat {r['flat']:.2f} s · pooled {r['pooled']:.2f} · circuit prior {r['circuit_prior']:.2f} · calibrated {r['calibrated']:.2f} · **blend {r['blend']:.2f}**")

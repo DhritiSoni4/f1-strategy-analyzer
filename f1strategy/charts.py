@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 from f1strategy.data import DRY_COMPOUNDS
 from f1strategy.tire_model import DegradationModel
@@ -147,15 +148,49 @@ def degradation_figure(model: DegradationModel, max_age: int = 35) -> go.Figure:
     return _style(fig, 330)
 
 
+def _short(race: str) -> str:
+    return race.replace("2022 ", "'22 ").replace("2023 ", "'23 ")
+
+
 def backtest_figure(overall: dict, per_race: dict) -> go.Figure:
-    """Grouped bars: calibrated model vs flat baseline, RMSE per held-out race plus overall."""
+    """Grouped bars per held-out race plus overall: flat baseline, pooled model, calibrated model."""
     names = list(per_race) + ["All races"]
-    order = [("flat", "Flat baseline", "#6b6b75"), ("fuel_only", "Fuel trend only", "#9a9aa5"), ("pooled", "Pooled model", "#FFD400"), ("calibrated", "Calibrated model", RED)]
+    order = [("flat", "Flat baseline", "#6b6b75"), ("pooled", "Pooled model", "#FFD400"), ("calibrated", "Calibrated model", RED)]
     fig = go.Figure()
     for key, label, color in order:
         ys = [per_race[r]["tire_rmse_s"][key] for r in per_race] + [overall["tire_rmse_s"][key]]
-        fig.add_trace(go.Bar(x=[n.replace("2023 ", "") for n in names], y=ys, name=label, marker_color=color,
+        fig.add_trace(go.Bar(x=[_short(n) for n in names], y=ys, name=label, marker_color=color,
                              hovertemplate=f"{label}<br>%{{y:.2f}} s<extra></extra>"))
     fig.update_layout(barmode="group")
     fig.update_yaxes(title="RMSE on held-out laps (s), lower is better")
-    return _style(fig, 380)
+    fig.update_xaxes(tickangle=-60)
+    return _style(fig, 420)
+
+
+def interval_figure(tire: dict, pit: dict) -> go.Figure:
+    """Forest plot: each claim as a point with its 95% bootstrap interval. Zero (or the dashed line) means no effect."""
+    rows = [
+        ("Pooled model vs flat", tire["gain_pooled_vs_flat_pct"], "#FFD400"),
+        ("Circuit prior vs flat", tire["gain_circuit_prior_vs_flat_pct"], "#FF8A3D"),
+        ("Calibrated vs flat", tire["gain_calibrated_vs_flat_pct"], RED),
+        ("Calibrated + prior blend vs flat", tire["gain_blend_vs_flat_pct"], "#C23B3B"),
+    ]
+    fig = make_subplots(rows=2, cols=1, subplot_titles=("Tire model: % lower error than the flat baseline (right of zero is better)", "Pit call: optimizer minus mid-race, in laps (left of zero is better)"),
+                        vertical_spacing=0.2, row_heights=[0.62, 0.38])
+    for label, v, color in rows:
+        fig.add_trace(go.Scatter(x=[v["value"]], y=[label], mode="markers", marker=dict(size=11, color=color), showlegend=False,
+                                 error_x=dict(type="data", symmetric=False, array=[v["hi"] - v["value"]], arrayminus=[v["value"] - v["lo"]], color=color, thickness=2),
+                                 hovertemplate=f"{label}<br>%{{x:.1f}}% [{v['lo']:.1f}, {v['hi']:.1f}]<extra></extra>"), row=1, col=1)
+    for label, key, color in [("Optimizer (pooled)", "optimizer_minus_midrace", RED), ("Optimizer (circuit prior)", "prior_optimizer_minus_midrace", "#FF8A3D")]:
+        v = pit[key]
+        fig.add_trace(go.Scatter(x=[v["value"]], y=[label], mode="markers", marker=dict(size=11, color=color), showlegend=False,
+                                 error_x=dict(type="data", symmetric=False, array=[v["hi"] - v["value"]], arrayminus=[v["value"] - v["lo"]], color=color, thickness=2),
+                                 hovertemplate=f"{label}<br>%{{x:.2f}} laps [{v['lo']:.2f}, {v['hi']:.2f}]<extra></extra>"), row=2, col=1)
+    fig.add_vline(x=0, line_dash="dash", line_color="#8a8a95", row=1, col=1)
+    fig.add_vline(x=0, line_dash="dash", line_color="#8a8a95", row=2, col=1)
+    fig.update_xaxes(title_text="% error reduction", row=1, col=1)
+    fig.update_xaxes(title_text="mean abs. error difference (laps)", row=2, col=1)
+    fig = _style(fig, 430)
+    fig.update_layout(margin=dict(l=230, r=20, t=40, b=10))
+    return fig
+

@@ -7,14 +7,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from f1strategy.data import RACES, estimate_pit_loss, load_races
+from f1strategy.data import estimate_pit_loss, load_laps
 from f1strategy.tire_model import DegradationModel
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "model" / "degradation.json"
 
 
 def main() -> None:
-    laps = load_races(RACES)
+    laps = load_laps()
     model = DegradationModel.fit(laps)
     MODEL_PATH.parent.mkdir(exist_ok=True)
     model.to_json(MODEL_PATH)

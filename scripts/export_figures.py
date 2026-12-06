@@ -55,6 +55,9 @@ def main() -> None:
     fig = charts.backtest_figure(bt["overall"], bt["races"])
     fig.update_layout(title=dict(text="Leave-one-race-out backtest: lap-time prediction error (lower is better)", x=0, font=dict(size=18)))
     save(fig, "backtest.png")
+    fig = charts.interval_figure(bt["intervals"]["tire"], bt["intervals"]["pit"])
+    fig.update_layout(title=dict(text="What the backtest supports: effect sizes with 95% intervals (resampling whole races)", x=0, font=dict(size=18)))
+    save(fig, "intervals.png")
 
 
 if __name__ == "__main__":

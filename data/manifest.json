@@ -1,0 +1,53 @@
+{
+  "kept": [
+    "2022 Abu Dhabi",
+    "2022 Australia",
+    "2022 Austria",
+    "2022 Azerbaijan",
+    "2022 Bahrain",
+    "2022 Belgium",
+    "2022 Canada",
+    "2022 France",
+    "2022 Hungary",
+    "2022 Mexico City",
+    "2022 Miami",
+    "2022 Monza",
+    "2022 Netherlands",
+    "2022 Sao Paulo",
+    "2022 Saudi Arabia",
+    "2022 Silverstone",
+    "2022 Spain",
+    "2022 United States",
+    "2023 Abu Dhabi",
+    "2023 Australia",
+    "2023 Bahrain",
+    "2023 Monza",
+    "2023 Silverstone"
+  ],
+  "wet": {
+    "2022 Imola": 0.29,
+    "2022 Monaco": 0.35,
+    "2022 Singapore": 0.62,
+    "2022 Japan": 1.0,
+    "2023 Monaco": 0.29
+  },
+  "failed": {
+    "2023 Saudi Arabia": "DataNotLoadedError",
+    "2023 Azerbaijan": "DataNotLoadedError",
+    "2023 Miami": "DataNotLoadedError",
+    "2023 Spain": "DataNotLoadedError",
+    "2023 Canada": "DataNotLoadedError",
+    "2023 Austria": "DataNotLoadedError",
+    "2023 Hungary": "DataNotLoadedError",
+    "2023 Belgium": "DataNotLoadedError",
+    "2023 Netherlands": "DataNotLoadedError",
+    "2023 Singapore": "DataNotLoadedError",
+    "2023 Japan": "DataNotLoadedError",
+    "2023 Qatar": "DataNotLoadedError",
+    "2023 United States": "DataNotLoadedError",
+    "2023 Mexico City": "DataNotLoadedError",
+    "2023 Sao Paulo": "DataNotLoadedError",
+    "2023 Las Vegas": "DataNotLoadedError"
+  },
+  "note": "DataNotLoadedError = FastF1 needs a Formula 1 login (F1_USERNAME / F1_PASSWORD) for races not yet cached"
+}

@@ -1,0 +1,21 @@
+{
+  "rmse_s": {
+    "weight=0.0,strength=0.25": 0.987,
+    "weight=0.0,strength=1.0": 1.005,
+    "weight=0.0,strength=4.0": 1.037,
+    "weight=0.25,strength=0.25": 0.943,
+    "weight=0.25,strength=1.0": 0.954,
+    "weight=0.25,strength=4.0": 0.972,
+    "weight=0.5,strength=0.25": 0.93,
+    "weight=0.5,strength=1.0": 0.934,
+    "weight=0.5,strength=4.0": 0.942,
+    "weight=0.75,strength=0.25": 0.948,
+    "weight=0.75,strength=1.0": 0.948,
+    "weight=0.75,strength=4.0": 0.95,
+    "weight=1.0,strength=0.25": 0.995,
+    "weight=1.0,strength=1.0": 0.995,
+    "weight=1.0,strength=4.0": 0.995
+  },
+  "flat_rmse_s": 1.116,
+  "note": "weight is on the in-race estimate; 0 = prior only, 1 = calibration only"
+}
