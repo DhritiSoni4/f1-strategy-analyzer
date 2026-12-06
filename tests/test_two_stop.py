@@ -94,3 +94,23 @@ def test_pit_loss_prior_uses_the_circuits_own_history():
     prior = PitLossPrior.fit(train)
     assert prior.predict("2023 Quick") < prior.overall < prior.predict("2023 Slow")
     assert prior.predict("2023 Nowhere") == pytest.approx(prior.overall)
+
+
+
+LIFE = {"SOFT": 20, "MEDIUM": 26, "HARD": 30}
+
+
+def _robust(sigma, sc, life=LIFE):
+    from f1strategy.montecarlo import MCConfig, robust_pit_lap, simulate_pit_window
+
+    s = Situation("MEDIUM", 0, 0, 52, 22.0)
+    return robust_pit_lap(simulate_pit_window(MODEL, s, "HARD", MCConfig(wear_sigma=sigma, sc_prob=sc), life=life))
+
+
+def test_wear_uncertainty_moves_the_robust_lap_only_through_the_tire_cliff():
+    assert _robust(0.0, 0.0) != _robust(0.6, 0.0)
+    assert _robust(0.0, 0.0, life=None) == _robust(0.6, 0.0, life=None)  # linear wear: the multiplier cancels out
+
+
+def test_safety_car_chance_moves_the_robust_lap():
+    assert _robust(0.25, 0.0) != _robust(0.25, 1.0)

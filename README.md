@@ -73,6 +73,15 @@ that makes stops in its window cost 45% of normal. The headline output is *regre
 of the same simulated race (mean and P10-P90), plus how often each pit lap is the best. A wear multiplier shifts every
 lap equally, so it cancels out of regret, which is why regret, not total time, is what's plotted.
 
+The sliders change the *decision*, not just the spread, through two effects. A mean-one multiplier on a linear wear
+curve cancels out of expected time, so wear uncertainty alone could never move the answer; the simulation therefore adds a
+**tire cliff** beyond each compound's learned usable life (a wear multiplier m reaches the limit at life/m laps, and each
+lap past it costs 0.15 s more than the one before; the shape is an assumption, not a fit), which pulls long stints
+earlier in bad-wear draws. And if a **safety car** appears before the planned stop, the team pits under it when that is
+cheaper than the plan, so a later planned stop carries insurance and a higher safety-car chance moves the robust lap.
+Across the first eight races in the data, moving wear uncertainty to 0.6 or the safety-car chance to 1.0 shifts the
+robust lap by 1 to 7 laps; with no tire-life limits and no cliff the simulation reduces to the deterministic optimizer.
+
 ## Results (leave-one-race-out, 23 dry races)
 
 Each race is held out in turn; every model is fit only on the other 22. Intervals are 95% **cluster-bootstrap**
@@ -160,7 +169,7 @@ about 1 s of method error, so this is close to the noise floor.
 - Plans cover one and two stops only (a third stop is reported as "three or more"). Nothing models traffic, DRS trains, fuel-saving or rival reactions.
 - The wear curve has no cliff (the fit puts the quadratic term at zero), partly because old tires in the data are survivors: teams stop before the worst wear. That is why the tire-life limit is needed, and why the optimizer's exact pit lap is not trustworthy beyond a window of several laps.
 - The undercut calculator uses the pace difference only, with equal pit loss for both cars; it ignores out-lap traffic.
-- Monte-Carlo safety-car and wear-uncertainty parameters are assumptions, not fitted.
+- Monte-Carlo safety-car, wear-uncertainty and tire-cliff parameters are assumptions, not fitted.
 - Dry compounds only (wet and intermediate laps are excluded).
 - The pit-loss estimate has about 1 s of method error (the car changes tire at the stop).
 

@@ -97,8 +97,8 @@ with st.sidebar:
     c2.metric("Pit loss", f"{pit_loss:.1f}s", help="Median of (in-lap + out-lap - 2 x local clean lap) over green-flag stops, estimated from this race's data.")
     st.divider()
     st.markdown("### 🎲 Simulation")
-    wear_sigma = st.slider("Wear uncertainty", 0.0, 0.6, 0.25, 0.05, help="Spread of the wear multiplier in each simulated race.")
-    sc_prob = st.slider("Safety-car chance", 0.0, 1.0, 0.45, 0.05, help="Probability of a safety car in the remaining race. Stops under it cost ~45% of a normal stop.")
+    wear_sigma = st.slider("Wear uncertainty", 0.0, 0.6, 0.25, 0.05, help="Spread of the wear multiplier in each simulated race. Higher means more races where tires hit their usable life early, which pushes the robust lap.")
+    sc_prob = st.slider("Safety-car chance", 0.0, 1.0, 0.45, 0.05, help="Probability of a safety car in the remaining race. Stops under it cost ~45% of a normal stop, and the team pits under it if one comes before the planned stop.")
     st.divider()
     years = " and ".join(sorted({r.split()[0] for r in pooled.trained_on}))
     st.caption(f"Model fit on {pooled.n_laps:,} clean laps from {len(pooled.trained_on)} races ({years}). Data: FastF1.")
@@ -157,7 +157,7 @@ with tab_lab:
             best = best_one_stop(model, sit, DRY_COMPOUNDS if pick == "Best of all" else (pick,))
             det = evaluate_one_stop(model, sit, best["compound"])
             lo, hi = pit_window(det, 0.5)
-            mc = simulate_pit_window(model, sit, best["compound"], MCConfig(n_sims=4000, wear_sigma=wear_sigma, sc_prob=sc_prob))
+            mc = simulate_pit_window(model, sit, best["compound"], MCConfig(n_sims=4000, wear_sigma=wear_sigma, sc_prob=sc_prob), life=get_life(race))
             robust = robust_pit_lap(mc)
             actual = int(stops.loc[driver, "FirstPitLap"]) if (len(stops) and driver in stops.index and current_lap == 0) else None
 
@@ -174,7 +174,7 @@ with tab_lab:
             st.plotly_chart(charts.pit_window_figure(det, mc, best["pit_lap"], robust, actual), width="stretch")
             st.caption(
                 "Red: time lost versus the best pit lap under the model. Dashed and shaded: across thousands of simulated races (uncertain wear, possible safety car), "
-                "the average and the 10th-90th percentile of regret, i.e. seconds lost versus the best lap of that same race. A flat curve means the timing is forgiving."
+                "the average and the 10th-90th percentile of regret, i.e. seconds lost versus the best lap of that same race. A flat curve means the timing is forgiving. The robust lap differs from the optimal one because it adds a tire cliff past each compound's usable life (an assumption, not a fit) and lets the team pit under a safety car."
             )
         except ValueError as e:
             st.info(str(e))
