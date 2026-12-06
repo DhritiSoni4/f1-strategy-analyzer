@@ -12,11 +12,11 @@ import pandas as pd
 import streamlit as st
 
 from f1strategy import charts
-from f1strategy.circuit import CircuitPrior, circuit_of
+from f1strategy.circuit import CircuitPrior, PitLossPrior, TireLife, circuit_of
 from f1strategy.data import DRY_COMPOUNDS, estimate_pit_loss, first_stops, load_laps
 from f1strategy.fit import MODEL_PATH
 from f1strategy.montecarlo import MCConfig, robust_pit_lap, simulate_pit_window
-from f1strategy.optimizer import Situation, best_one_stop, evaluate_one_stop, pit_window
+from f1strategy.optimizer import Situation, best_one_stop, best_strategy, evaluate_one_stop, pit_window
 from f1strategy.tire_model import DegradationModel
 from f1strategy.undercut import overcut_gain, undercut_gain
 
@@ -68,6 +68,13 @@ def get_model() -> DegradationModel:
 def get_prior(race: str) -> CircuitPrior:
     """Prior built from every *other* race, so the selected race never informs its own prior."""
     return CircuitPrior.fit(get_model(), get_laps().query("Race != @race"))
+
+
+@st.cache_resource(show_spinner=False)
+def get_life(race: str) -> dict[str, int]:
+    """Usable laps per compound at this circuit, learned from the other races only."""
+    prior = get_prior(race)
+    return TireLife.fit(get_laps().query("Race != @race")).for_race(prior.scales_for(race)[1])
 
 
 @st.cache_data
@@ -176,6 +183,32 @@ with tab_lab:
             st.plotly_chart(charts.stint_pace_figure(model, d), width="stretch")
             st.caption("Dots are clean green-flag laps. Lines are the model's prediction for each stint, anchored on the stint's first three laps only.")
 
+
+    with st.expander("One stop or two? (pre-race plan with tire-life limits)", expanded=False):
+        life = get_life(race)
+        plan_model = get_prior(race).apply(pooled, race)
+        options = []
+        for start in DRY_COMPOUNDS:
+            sit0 = Situation(start, 0, 0, total_laps, pit_loss, max_stint=life)
+            plan = best_strategy(plan_model, sit0)
+            for kind in ("one_stop", "two_stop"):
+                if plan[kind]:
+                    options.append({"Start": start, "Stops": 1 if kind == "one_stop" else 2, "Plan": (
+                        f"{start} → {plan[kind]['compound']} (lap {plan[kind]['pit_lap']})" if kind == "one_stop" else
+                        f"{start} → {plan[kind]['compounds'][0]} (lap {plan[kind]['pit_laps'][0]}) → {plan[kind]['compounds'][1]} (lap {plan[kind]['pit_laps'][1]})"),
+                        "Time lost vs reference (s)": round(plan[kind]["time_lost"], 1)})
+        st.caption("Usable laps per tire here, learned from how long teams actually ran each compound at other races (90th percentile, scaled by this circuit's wear): "
+                   + ", ".join(f"{c} {n}" for c, n in life.items()) + ".")
+        if options:
+            table = pd.DataFrame(options).sort_values("Time lost vs reference (s)").reset_index(drop=True)
+            st.dataframe(table, hide_index=True, width="stretch")
+            st.markdown(f"Model's pick: **{table.iloc[0]['Stops']}-stop**, {table.iloc[0]['Plan']}.")
+        else:
+            st.info("No one- or two-stop plan fits within these tire lives; a three-stop race would be needed.")
+        st.caption("Without the tire-life limits the model prefers one stop in every race, because its wear curve is smooth and has no cliff. "
+                   "With them it picks the stop count correctly in about 74% of backtested races, barely above always guessing \"two or more\" (70%): "
+                   "treat this as a sanity check on the plan, not a forecast.")
+
 # ------------------------------------------------------------------ race overview
 with tab_race:
     all_d = sorted(laps["Driver"].unique())
@@ -237,6 +270,14 @@ with tab_model:
             "the time-loss curve is flat (median "
             f"{o['median_half_second_pit_window_laps']:.0f}-lap window within 0.5 s of the best lap), so the exact lap is not determined by tire wear alone."
         )
+        sc = res.get("stop_count")
+        if sc:
+            acc = sc["accuracy"]
+            st.markdown(
+                f"**Stop count.** Without tire-life limits the optimizer plans one stop in every race and is right in {acc['optimizer_unconstrained']['value']:.0%} of them "
+                f"(teams stopped twice or more in {sc['share_two_plus_stops']:.0%}). With limits learned from other races it is right in **{acc['optimizer_with_tire_life']['value']:.0%}**, "
+                f"but guessing the majority class scores {acc['majority_of_training_races']['value']:.0%}, so this is a sanity check, not an edge."
+            )
         with st.expander("Per-race errors and the cross-season test"):
             st.plotly_chart(charts.backtest_figure(o, res["races"]), width="stretch")
             for name, label in (("train_other_test_2023", "Trained on 2022, tested on 2023"), ("train_other_test_2022", "Trained on 2023, tested on 2022")):

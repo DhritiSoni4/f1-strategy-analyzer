@@ -120,21 +120,45 @@ as the stronger test (18 training races, 5 test circuits that all appear in the 
 | Predictor | Mean abs. error vs the lap actually pitted (95% interval) |
 |---|---|
 | Pit at mid-race | 7.3 laps (6.0 to 8.7) |
-| Optimizer on the circuit-prior model | 7.1 laps (5.0 to 8.8) |
+| Optimizer, circuit-aware (prior wear + circuit pit loss + tire-life limits) | 7.2 laps (5.2 to 8.8) |
 | Pit at the average fraction of race distance | 6.6 laps (5.5 to 7.9) |
 | Optimizer (pooled model) | 6.2 laps (4.4 to 8.1) |
 
-The optimizer is about 1 lap closer than mid-race, but the interval on the difference is -3.1 to +1.1 laps, which
-includes zero. **This does not show the optimizer beats a simple rule.** The reason is visible in the model: the
+The pooled optimizer is about 1 lap closer than mid-race, but the interval on the difference is -3.1 to +1.1 laps, which
+includes zero, and the circuit-aware version is no closer (-0.03 laps, interval -1.8 to +1.2). I expected the extra
+circuit information to help here and it did not. **This does not show the optimizer beats a simple rule.** The reason is visible in the model: the
 median time-loss curve is flat, with a 7-lap window of pit laps within 0.5 s of the optimum, so the exact argmin is
 not well determined by tire wear alone. Real stops are also decided by traffic, track position and safety cars, which
 this model does not see. The Monte-Carlo module exists to make that flatness visible rather than hide it behind a
 single lap.
 
+**How many stops? (23 races.)** The wear model is smooth and linear, so a fresh tire never beats a 22 s stop and the
+optimizer plans a one-stop in **every** race. Teams actually stopped twice or more in 70% of them (counting
+safety-car stops). The fix is a tire-life limit learned from how long teams ran each compound at *other* races (90th
+percentile of green-flag stint lengths: SOFT 24, MEDIUM 29, HARD 31 laps), divided by the circuit's wear scale. With
+those limits a long race can no longer be one-stopped, and the optimizer also searches two-stop plans
+(`best_two_stop`, exhaustive over both pit laps and tires, tested against brute force).
+
+| Predictor of "one stop vs two or more" | Races called correctly (95% interval) |
+|---|---|
+| Always one stop (what the unconstrained optimizer does) | 30% (13% to 48%) |
+| Majority class of the training races ("always two or more") | 70% (52% to 87%) |
+| **Optimizer with tire-life limits** | **74% (57% to 91%)** |
+
+The limits fix an obviously wrong behaviour (30% to 74%), but **they do not beat guessing the majority class**
+(74% vs 70% on 23 races is one race). Use the panel in the app as a sanity check on a plan, not as a forecast.
+Six races are called wrongly; they are listed per race in `results/backtest.json`.
+
+**Pit loss by circuit.** Pit loss ranges from 18 to 29 s across circuits. Predicting a race's pit loss from the same
+circuit in another season (shrunk toward the median) has a mean error of 1.66 s vs 1.88 s for one global median
+(intervals overlap; on the 10 races that have a same-circuit history it is 1.2 s vs 1.8 s). The estimate itself carries
+about 1 s of method error, so this is close to the noise floor.
+
 ## Limitations
 
 - 23 races, 18 of them from 2022, and only 5 circuits appear in both seasons. Parameters are not claimed to generalize to other regulations or tire compounds.
-- One-stop optimizer only. The optimizer does not model traffic, DRS trains, fuel-saving or rival reactions.
+- Plans cover one and two stops only (a third stop is reported as "three or more"). Nothing models traffic, DRS trains, fuel-saving or rival reactions.
+- The wear curve has no cliff (the fit puts the quadratic term at zero), partly because old tires in the data are survivors: teams stop before the worst wear. That is why the tire-life limit is needed, and why the optimizer's exact pit lap is not trustworthy beyond a window of several laps.
 - The undercut calculator uses the pace difference only, with equal pit loss for both cars; it ignores out-lap traffic.
 - Monte-Carlo safety-car and wear-uncertainty parameters are assumptions, not fitted.
 - Dry compounds only (wet and intermediate laps are excluded).
@@ -149,7 +173,7 @@ python -m f1strategy.data               # rebuild data/laps.csv.gz from FastF1
 python -m f1strategy.fit                # refit the model -> model/degradation.json
 python -m f1strategy.backtest           # reproduce the results above -> results/
 python -m scripts.export_figures        # regenerate docs/img/*.png
-pytest                                  # 41 tests, no network needed
+pytest                                  # 49 tests, no network needed
 ```
 
 FastF1 downloads race data on first use and caches it in `cache/` (git-ignored, ~1 GB for ten races).
@@ -161,8 +185,8 @@ The app and tests do not need it.
 f1strategy/
   data.py         FastF1 -> tidy lap table, clean-lap rules, pit-loss estimate
   tire_model.py   fuel-corrected degradation model, fit + calibrate + JSON I/O
-  circuit.py      circuit prior (shrunk per-circuit wear scales) and the prior/in-race blend
-  optimizer.py    one-stop pit-window optimizer
+  circuit.py      circuit prior (shrunk wear scales), prior/in-race blend, tire life, pit-loss prior
+  optimizer.py    one- and two-stop pit optimizer with tire-life limits
   montecarlo.py   robustness under uncertain wear and safety cars
   undercut.py     undercut / overcut gain
   backtest.py     leave-one-race-out evaluation, cluster bootstrap, cross-season test

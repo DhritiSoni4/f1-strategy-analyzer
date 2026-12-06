@@ -28,7 +28,7 @@
         "flat": 2.08
       },
       "pit_mae_laps": {
-        "OptimizerCircuitPrior": 11.23,
+        "OptimizerCircuitPrior": 11.31,
         "Optimizer": 6.0,
         "MeanFractionBaseline": 8.23,
         "MidRaceBaseline": 9.92
@@ -121,7 +121,7 @@
         "flat": 0.717
       },
       "pit_mae_laps": {
-        "OptimizerCircuitPrior": 5.0,
+        "OptimizerCircuitPrior": 6.0,
         "Optimizer": 5.0,
         "MeanFractionBaseline": 8.0,
         "MidRaceBaseline": 10.0
@@ -175,7 +175,7 @@
         "flat": 1.375
       },
       "pit_mae_laps": {
-        "OptimizerCircuitPrior": 3.7,
+        "OptimizerCircuitPrior": 4.5,
         "Optimizer": 3.7,
         "MeanFractionBaseline": 3.9,
         "MidRaceBaseline": 5.1
@@ -193,7 +193,7 @@
         "flat": 0.777
       },
       "pit_mae_laps": {
-        "OptimizerCircuitPrior": 7.0,
+        "OptimizerCircuitPrior": 7.22,
         "Optimizer": 7.33,
         "MeanFractionBaseline": 7.89,
         "MidRaceBaseline": 8.0
@@ -393,7 +393,7 @@
       "flat": 0.814
     },
     "pit_mae_laps": {
-      "OptimizerCircuitPrior": 7.11,
+      "OptimizerCircuitPrior": 7.24,
       "Optimizer": 6.22,
       "MeanFractionBaseline": 6.65,
       "MidRaceBaseline": 7.27
@@ -459,9 +459,9 @@
     },
     "pit": {
       "mae_OptimizerCircuitPrior": {
-        "value": 7.108,
-        "lo": 5.027,
-        "hi": 8.772
+        "value": 7.237,
+        "lo": 5.221,
+        "hi": 8.841
       },
       "mae_Optimizer": {
         "value": 6.215,
@@ -484,11 +484,281 @@
         "hi": 1.112
       },
       "prior_optimizer_minus_midrace": {
-        "value": -0.161,
-        "lo": -1.976,
-        "hi": 1.167
+        "value": -0.032,
+        "lo": -1.766,
+        "hi": 1.241
       }
     }
+  },
+  "stop_count": {
+    "n_races": 23,
+    "share_two_plus_stops": 0.696,
+    "accuracy": {
+      "always_one_stop": {
+        "value": 0.304,
+        "lo": 0.13,
+        "hi": 0.478
+      },
+      "optimizer_unconstrained": {
+        "value": 0.304,
+        "lo": 0.13,
+        "hi": 0.478
+      },
+      "optimizer_with_tire_life": {
+        "value": 0.739,
+        "lo": 0.565,
+        "hi": 0.913
+      },
+      "majority_of_training_races": {
+        "value": 0.696,
+        "lo": 0.522,
+        "hi": 0.87
+      }
+    },
+    "pit_loss_mae_s": {
+      "circuit_prior": {
+        "value": 1.661,
+        "lo": 1.114,
+        "hi": 2.31
+      },
+      "global_median": {
+        "value": 1.884,
+        "lo": 1.317,
+        "hi": 2.558
+      }
+    },
+    "per_race": [
+      {
+        "Race": "2022 Abu Dhabi",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.75,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 22.6
+      },
+      {
+        "Race": "2022 Australia",
+        "Actual2Plus": false,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.21,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 20.37
+      },
+      {
+        "Race": "2022 Austria",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.04,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 21.1
+      },
+      {
+        "Race": "2022 Azerbaijan",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.83,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 23.93
+      },
+      {
+        "Race": "2022 Bahrain",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.81,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 23.51
+      },
+      {
+        "Race": "2022 Belgium",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.04,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 17.9
+      },
+      {
+        "Race": "2022 Canada",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.04,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 18.53
+      },
+      {
+        "Race": "2022 France",
+        "Actual2Plus": false,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.83,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 28.69
+      },
+      {
+        "Race": "2022 Hungary",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.83,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 23.15
+      },
+      {
+        "Race": "2022 Mexico City",
+        "Actual2Plus": false,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.83,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 23.09
+      },
+      {
+        "Race": "2022 Miami",
+        "Actual2Plus": false,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.04,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 21.18
+      },
+      {
+        "Race": "2022 Monza",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 23.37,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 25.24
+      },
+      {
+        "Race": "2022 Netherlands",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.87,
+        "PitLossGlobalMedian": 21.87,
+        "PitLossObserved": 22.0
+      },
+      {
+        "Race": "2022 Sao Paulo",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.04,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 21.35
+      },
+      {
+        "Race": "2022 Saudi Arabia",
+        "Actual2Plus": false,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.04,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 20.32
+      },
+      {
+        "Race": "2022 Silverstone",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 20.83,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 22.55
+      },
+      {
+        "Race": "2022 Spain",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.83,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 22.07
+      },
+      {
+        "Race": "2022 United States",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.04,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 19.98
+      },
+      {
+        "Race": "2023 Abu Dhabi",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.32,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 21.67
+      },
+      {
+        "Race": "2023 Australia",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 21.2,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 20.39
+      },
+      {
+        "Race": "2023 Bahrain",
+        "Actual2Plus": true,
+        "Unconstrained": false,
+        "WithTireLife": true,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.67,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 23.79
+      },
+      {
+        "Race": "2023 Monza",
+        "Actual2Plus": false,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 23.54,
+        "PitLossGlobalMedian": 21.83,
+        "PitLossObserved": 24.9
+      },
+      {
+        "Race": "2023 Silverstone",
+        "Actual2Plus": false,
+        "Unconstrained": false,
+        "WithTireLife": false,
+        "MajorityOfTraining": true,
+        "PitLossPredicted": 22.29,
+        "PitLossGlobalMedian": 22.04,
+        "PitLossObserved": 19.83
+      }
+    ]
   },
   "cross_season": {
     "train_other_test_2022": {
@@ -501,7 +771,7 @@
         "flat": 1.137
       },
       "pit_mae_laps": {
-        "OptimizerCircuitPrior": 6.5,
+        "OptimizerCircuitPrior": 6.56,
         "Optimizer": 6.5,
         "MeanFractionBaseline": 7.69,
         "MidRaceBaseline": 7.94
