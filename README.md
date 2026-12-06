@@ -1,5 +1,6 @@
 # F1 Strategy Analyzer
 
+[![CI](https://github.com/DhritiSoni4/f1-strategy-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/DhritiSoni4/f1-strategy-analyzer/actions/workflows/ci.yml)
 **[Live demo](https://f1-strategy-analyzer-hhtndavspvpsiub8vbakh6.streamlit.app)** · [Code](https://github.com/DhritiSoni4/f1-strategy-analyzer)
 
 Race-strategy modeling on real Formula 1 timing data ([FastF1](https://docs.fastf1.dev/), 2022-2023 seasons):
